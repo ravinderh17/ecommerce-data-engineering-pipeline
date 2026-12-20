@@ -28,3 +28,4 @@ CREATE TABLE IF NOT EXISTS audit.runs (
     loaded_at timestamptz DEFAULT now(), watermark bigint NOT NULL,
     new_events int NOT NULL, lines bigint NOT NULL, revenue_usd numeric NOT NULL
 );
+ALTER TABLE audit.runs ADD COLUMN IF NOT EXISTS history_days integer CHECK(history_days > 0);

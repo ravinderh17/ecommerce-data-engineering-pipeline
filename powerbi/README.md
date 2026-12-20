@@ -1,4 +1,43 @@
-# Store operations report
+# Store operations • Power BI Desktop
+
+## Open the generated project
+
+1. Run `make bundle` after a successful demo or scheduled export. Download
+   exports/Store.zip and use **Extract All** into a short folder such as
+   C:\Store. Keep the two Store subfolders beside Store.pbip.
+2. Open Store.pbip in current Power BI Desktop on a supported Windows PC.
+   If required enable Power BI project and enhanced report format (PBIR)
+   features in File → Options and settings → Options → Preview features,
+   then restart Desktop.
+3. Choose **Home → Refresh**. Power Query decompresses the six embedded
+   CSV tables locally. No database credentials, file path edits or gateway
+   are needed. Use **View → Themes → Browse for themes** to select
+   powerbi/theme.json. Check the three tabs and Model view.
+4. With no filters, reconcile paid revenue and order count against
+   exports/summary.html. On day 90 expect $89,226.67, 1,230 paid orders
+   and 414 units. On day 91 expect $90,197.43, 1,242 and 376. Save a copy
+   as PBIX after verification.
+5. Refresh rereads the embedded snapshot. Generate a new archive in a new
+   folder for new data. To retain custom edits across runs use the CSV
+   import option below and replace the files at stable paths.
+
+The project is generated from source. Its report JSON was schema-checked
+and the embedded data was tested in Linux. DAX evaluation, Desktop import
+and visual rendering require a Windows check. If Desktop rejects a project
+file use the CSV fallback and keep the exact error for diagnosis.
+
+## Included report pages
+
+| Page | Slicer | Cards | Charts |
+|---|---|---|---|
+| Revenue | Month | Paid revenue, orders, average order, growth | Daily revenue trend and revenue by product |
+| Returns | Segment | Refunded value, refund rate, paid orders and revenue | Region comparison and monthly refund rate |
+| Inventory | Product | Latest units, low and zero counts and retail list value | Current stock by site and historical units by day |
+
+Select a single complete month for growth calculations. Clear slicers
+before reconciliation. Stock cards ignore the date dimension by design.
+
+## CSV fallback and custom layouts
 
 After a successful export download the CSVs from Codespaces to one Windows
 folder. Use Power BI Desktop **Get Data → Text/CSV** and retain the file stems

@@ -1,6 +1,8 @@
 """Transactional warehouse build shared by CLI and Airflow."""
 
 import os
+import subprocess
+import sys
 from itertools import groupby
 from pathlib import Path
 from pipeline.generate import generate, CUSTOMERS, PRODUCTS
@@ -13,6 +15,16 @@ def check(db):
 
 
 def refresh(db, days=90):
+    if days is None:
+        days = 90
+        if db.execute("SELECT to_regclass('audit.runs')").fetchone()[0]:
+            previous = db.execute(
+                "SELECT to_jsonb(r)->>'history_days' FROM audit.runs r ORDER BY run_id DESC LIMIT 1"
+            ).fetchone()[0]
+            if previous:
+                days = int(previous)
+    if days < 1:
+        raise ValueError("HISTORY_DAYS must be positive")
     events, inventory = generate(days)
     with sales_api(events) as url, db.transaction():
         count = load(db, url, (ROOT / "data/inventory.csv").read_text())
@@ -35,11 +47,11 @@ def refresh(db, days=90):
             )
         check(db)
         result = db.execute(
-            """INSERT INTO audit.runs(watermark,new_events,lines,revenue_usd)
-        SELECT (SELECT max(seq) FROM raw.sales),%s,count(*),
+            """INSERT INTO audit.runs(history_days,watermark,new_events,lines,revenue_usd)
+        SELECT %s,(SELECT max(seq) FROM raw.sales),%s,count(*),
         coalesce(sum(amount_usd) FILTER (WHERE status='paid'),0) FROM analytics.sales
         RETURNING watermark,new_events,lines,revenue_usd""",
-            (count,),
+            (days, count),
         ).fetchone()
         print("Watermark, new events, sales lines, paid USD:", result)
         return result
@@ -47,7 +59,9 @@ def refresh(db, days=90):
 
 def ingest():
     with connect() as db:
-        refresh(db, int(os.getenv("HISTORY_DAYS", "90")))
+        refresh(
+            db, int(os.environ["HISTORY_DAYS"]) if os.getenv("HISTORY_DAYS") else None
+        )
 
 
 def validate():
@@ -79,3 +93,8 @@ def export():
                     for block in rows:
                         out.write(block)
             temp.replace(path)
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/summary.py")],
+        check=True,
+        env={**os.environ, "EXPORT_DIR": str(folder)},
+    )

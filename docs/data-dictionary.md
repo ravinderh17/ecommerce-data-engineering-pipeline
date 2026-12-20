@@ -8,7 +8,7 @@ Amounts are USD. Quantities are whole units. The sales change feed is append-onl
 | raw.sales | One immutable delivery per positive seq. payload retains the complete source JSON including rejected rows. MAX(seq) is the committed watermark. |
 | audit.files | One decoded inventory CSV per SHA-256 digest. content retains its header and original field values. |
 | audit.rejects | One failure reason per source and record_key. For sales the key is seq. For inventory it is digest:CSV row number, counting the header as row one. |
-| audit.runs | One successful refresh per run_id. loaded_at records transaction start, watermark and new_events measure feed progress, lines includes all statuses, revenue_usd includes paid lines only. Failed attempts roll back and appear in task logs. |
+| audit.runs | One successful refresh per run_id. history_days retains the replay horizon, loaded_at records transaction start, watermark and new_events measure feed progress, lines includes all statuses, revenue_usd includes paid lines only. Failed attempts roll back and appear in task logs. |
 | staging.sales | Latest valid seq per line_id. sold_on is the original order date. sku is trimmed. quantity must be positive. unit_cents is the price per unit. status is paid, refunded or cancelled. |
 | staging.inventory | Nonnegative closing units for each snapshot date, location and sku. Last received correction wins within a key. |
 | analytics.customers | One customer_id with region and segment. Guest represents legacy orders without a customer ID. |

@@ -82,7 +82,7 @@ class WarehouseTest(unittest.TestCase):
                 f"SELECT EXISTS(SELECT FROM staging.sales WHERE seq>{first[0]} AND sold_on<'2026-01-03')"
             )
         )
-        self.assertEqual(refresh(self.db, 2), (second[0], 0, *second[2:]))
+        self.assertEqual(refresh(self.db, None), (second[0], 0, *second[2:]))
         self.assertEqual(generate(2)[0][: first[0]], generate(1)[0])
         with self.assertRaisesRegex(ValueError, "regressed"):
             refresh(self.db, 1)
@@ -131,3 +131,38 @@ class WarehouseTest(unittest.TestCase):
                     Decimal(row["revenue_usd"]) for row in csv.DictReader(stream)
                 )
             self.assertEqual(total, result[3])
+            from scripts import powerbi
+            from zipfile import ZipFile
+            import zlib
+            import base64
+            import re
+
+            with patch.object(powerbi, "OUT", Path(folder)):
+                powerbi.build()
+            with ZipFile(Path(folder) / "Store.zip") as bundle:
+                model = json.loads(bundle.read("Store.SemanticModel/model.bim"))[
+                    "model"
+                ]
+                rows = {}
+                for table in model["tables"]:
+                    expression = table["partitions"][0]["source"]["expression"][1]
+                    encoded = re.search(r'Binary.FromText\("([^"]+)"', expression)[1]
+                    source = zlib.decompress(base64.b64decode(encoded), -15)
+                    name = table["name"]
+                    self.assertEqual(
+                        source, (Path(folder) / f"{name}.csv").read_bytes()
+                    )
+                    rows[name] = list(csv.DictReader(source.decode().splitlines()))
+                self.assertEqual(len(model["relationships"]), 6)
+                for rel in model["relationships"]:
+                    dim = rows[rel["toTable"]]
+                    keys = {r[rel["toColumn"]] for r in dim}
+                    self.assertEqual(len(dim), len(keys))
+                    self.assertTrue(
+                        all(
+                            r[rel["fromColumn"]] in keys for r in rows[rel["fromTable"]]
+                        )
+                    )
+                self.assertEqual(
+                    sum(p.endswith("/visual.json") for p in bundle.namelist()), 21
+                )

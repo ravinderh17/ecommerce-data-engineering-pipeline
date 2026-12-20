@@ -22,7 +22,6 @@ check: up
 
 demo: up
 	$(PY) -m pipeline.demo
-	$(PY) scripts/summary.py
 
 export AIRFLOW_UID := $(shell id -u)
 .PHONY: runtime dag-test schedule
@@ -35,3 +34,21 @@ dag-test: up runtime
 
 schedule: up runtime
 	docker compose --profile schedule up -d
+
+.PHONY: doctor status logs bundle
+doctor:
+	$(PY) -c "import sys, psycopg; assert sys.version_info[:2] == (3,12), 'Use Python 3.12'"
+	docker info --format 'Engine {{.ServerVersion}}'
+	docker compose version
+	docker compose --profile schedule config --quiet
+	docker compose up --help | grep -q -- --wait-timeout
+
+status:
+	docker compose --profile schedule ps -a
+	docker compose exec -T warehouse psql -U postgres -d ecommerce -c 'SELECT * FROM audit.runs ORDER BY run_id DESC LIMIT 5'
+
+logs:
+	docker compose logs --tail 50 airflow
+
+bundle:
+	$(PY) scripts/powerbi.py

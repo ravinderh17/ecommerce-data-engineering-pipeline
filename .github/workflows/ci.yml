@@ -19,3 +19,12 @@ jobs:
       - run: make dag-test
       - if: always()
         run: make down
+  devcontainer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npx --yes @devcontainers/cli@0.80.0 up --workspace-folder .
+      - run: npx --yes @devcontainers/cli@0.80.0 exec --workspace-folder . make doctor demo dag-test bundle

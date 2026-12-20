@@ -20,61 +20,86 @@ flowchart LR
     Gate --> Audit[Audit history]
 ```
 
-## Run in a browser
+## First run in GitHub Codespaces
 
-On GitHub select the branch containing this file. Check your Codespaces quota
-before creating a machine. Choose **Code → Codespaces**, then create a Linux
-Codespace on that branch. The dev container supplies Python 3.12, Docker and
-Compose and runs setup automatically. Use the terminal at the repository root.
-A local Linux alternative needs Python 3.12 with venv, Make, Docker Engine
-and Compose v2. Run make setup once there. No Windows Docker installation
-or public ports are required.
+1. While PR #1 is open select **feature/project-foundation** on GitHub.
+   Check your Codespaces allowance, then choose **Code → Codespaces → Create
+   codespace** on that branch. Use a Linux x64 machine. No local Windows
+   Docker installation is needed. Wait for setup to finish.
+2. In the browser terminal at the repository root run the commands below,
+   one at a time. The devcontainer creates the virtual environment and verifies
+   Docker. If setup was interrupted, rerun `make setup` then `make doctor`.
+   A Linux host with Python 3.12, venv, Make, Docker and Compose v2 can use
+   the same setup commands.
+3. In an existing Codespace created before these changes, update the branch
+   first. Rebuild only if necessary. A container rebuild may discard the
+   nested Docker volume. Download any reports you need first.
 
 ```bash
-make setup    # optional if the dev container already completed setup
-make check    # lint, formatting and disposable PostgreSQL test databases
-make demo     # load and export
-make demo     # expect zero new events and unchanged revenue
+make doctor
+make up
+make check
+make demo
+make status
+make bundle
 ```
 
-Open exports/summary.html locally for an offline sales summary. See the
-[Power BI guide](powerbi/README.md) for the star model, theme, measures
-and three-page layout. Download the CSVs from the Codespaces file explorer.
-The HTML proof uses the same output files and runs independently of Power BI.
+**make up** starts PostgreSQL and waits for health. **make check** runs
+linting and isolated tests. **make demo** starts PostgreSQL if needed,
+ingests sales and inventory, cleans and transforms both in one transaction,
+runs quality checks and exports CSVs and HTML. **make status** shows services
+and recent successful refreshes after the first load. **make bundle** packages
+the latest completed export. Do not run it during a refresh.
 
-## Demonstrate an incremental load
+In Explorer expand **exports**. Right-click **summary.html → Download** and
+open it in a browser. Download **Store.zip** the same way for the portable
+[Power BI project](powerbi/README.md) and seven CSVs. The archive contains
+a snapshot. Regenerate it after an update. No port forwarding is required.
+
+## Demonstrate incremental loading
 
 ```bash
+make demo
 HISTORY_DAYS=91 make demo
-HISTORY_DAYS=91 make demo
-docker compose exec warehouse psql -U postgres -d ecommerce -c 'SELECT * FROM audit.runs ORDER BY run_id DESC LIMIT 5'
-docker compose exec warehouse psql -U postgres -d ecommerce -c 'TABLE audit.rejects'
+make demo
+make status
+make bundle
 ```
 
-Keep HISTORY_DAYS at least as high as the last successful run for this
-volume, including when starting Airflow. The source is intentionally fixed
-until you extend it. Shortening history fails safely. The regular test suite
-always creates fresh databases. Changing the generator seed or prior events
-requires an independent warehouse because delivery sequences are immutable.
-
-## Airflow
+After the initial load expect zero new events, then 28, then zero. Revenue
+should move from $89,226.67 to $90,197.43. Each successful load remembers
+its history length. Extend to 92 and beyond with the same syntax. The daily
+scheduler polls the configured synthetic history. It will not invent a new
+day on its own. Never shorten a feed or change earlier events on a live volume.
+For a pre-upgrade database already beyond 90 days, specify the last history
+length explicitly once. To inspect rejected rows run
 
 ```bash
-make dag-test  # run all tasks once using Airflow's test command
-make schedule  # start the daily scheduler
-docker compose logs --tail 50 airflow
-make down      # stop services, keep data
+docker compose exec -T warehouse psql -U postgres -d ecommerce -c 'TABLE audit.rejects'
 ```
 
-Use Python 3.12 on Linux for driver compatibility with the pinned Airflow
-image. For example, after the 91-day exercise use HISTORY_DAYS=91 make dag-test
-and HISTORY_DAYS=91 make schedule. Stop the scheduler before a standalone
-test. The schedule runs at 03:00 UTC with catchup disabled and two retries
-with exponential backoff. A failed check blocks publication. This small
-single-user deployment uses a sequential executor and SQLite metadata.
-No web server or workers are required. The DAG refreshes CSVs. Run
-`python3 scripts/summary.py` after a scheduled export to update the HTML.
-A stopped Codespace pauses scheduling. Stop it after a demonstration.
+## Schedule and monitor
+
+```bash
+make dag-test
+make schedule
+make logs
+make status
+make down
+```
+
+Run the Airflow test before starting the scheduler. Allow time for the first
+image pull and scheduler startup. Repeat **make logs** and look for store_daily
+with state=success. A successful audit entry covers the warehouse transaction.
+Confirm export success separately in Airflow logs. Each run refreshes the HTML
+and CSVs. Use **make bundle** after success for a new archive.
+
+The single-user scheduler runs at 03:00 UTC with catchup disabled and two
+retries with exponential backoff. It uses a sequential executor and SQLite
+metadata with no web UI. Avoid concurrent manual runs and scheduled exports.
+Use **make down** to stop services while retaining the database volume, then
+stop the Codespace in GitHub to end compute usage. Reopen the same Codespace
+and run **make schedule** to resume or **make demo** for one manual refresh.
 
 ## Operations and review
 

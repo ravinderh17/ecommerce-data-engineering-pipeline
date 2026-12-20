@@ -6,7 +6,9 @@ from decimal import Decimal
 from html import escape
 from pathlib import Path
 
-folder = Path("exports")
+import os
+
+folder = Path(os.getenv("EXPORT_DIR", "exports"))
 
 
 def read(name):
@@ -15,7 +17,7 @@ def read(name):
 
 
 def bars(values):
-    maximum = max(values.values()) or 1
+    maximum = max(values.values(), default=0) or 1
     return "".join(
         f'<div class="row"><span>{escape(key)}</span><div><i style="width:{100 * value / maximum:.2f}%"></i></div><strong>${value:,.2f}</strong></div>'
         for key, value in values.items()
@@ -39,7 +41,7 @@ print(f"Revenue USD {total}, paid orders {orders}, stock {units}")
 cards = [
     ("Paid revenue", f"${total:,.2f}"),
     ("Paid orders", f"{orders:,}"),
-    ("Average order", f"${total / orders:,.2f}"),
+    ("Average order", f"${total / orders:,.2f}" if orders else "N/A"),
     ("Units on hand", str(units)),
 ]
 html = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Store performance</title>

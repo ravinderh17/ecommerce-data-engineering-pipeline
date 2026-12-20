@@ -19,3 +19,5 @@ Out of Stock Sites and SKUs = COUNTROWS(FILTER(current_stock, current_stock[unit
 Low Stock Sites and SKUs = COUNTROWS(FILTER(current_stock, current_stock[units] > 0 && current_stock[units] < 6)) + 0
 
 Stock at List Price = SUMX(current_stock, current_stock[units] * RELATED(products[list_cents]) / 100)
+
+Snapshot Units = SUM(inventory[units])
