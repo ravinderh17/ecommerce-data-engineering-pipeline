@@ -13,12 +13,25 @@ up:
 	docker compose up -d --wait --wait-timeout 90
 
 down:
-	docker compose down
+	docker compose --profile schedule down
 
 check: up
-	.venv/bin/ruff check pipeline tests
-	.venv/bin/ruff format --check pipeline tests
+	.venv/bin/ruff check pipeline tests dags scripts
+	.venv/bin/ruff format --check pipeline tests dags scripts
 	$(PY) -m unittest discover -s tests -v
 
 demo: up
 	$(PY) -m pipeline.demo
+	$(PY) scripts/summary.py
+
+export AIRFLOW_UID := $(shell id -u)
+.PHONY: runtime dag-test schedule
+runtime:
+	mkdir -p exports airflow-home .drivers
+	$(PY) -m pip install --upgrade --no-deps -q --target .drivers psycopg==3.2.9 psycopg-binary==3.2.9
+
+dag-test: up runtime
+	docker compose run --rm airflow bash -ec 'airflow db migrate && airflow dags test store_daily 2026-04-03'
+
+schedule: up runtime
+	docker compose --profile schedule up -d

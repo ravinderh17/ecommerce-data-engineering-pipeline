@@ -1,0 +1,21 @@
+Paid Revenue = CALCULATE(SUM(sales[amount_usd]), sales[status] = "paid")
+
+Paid Orders = CALCULATE(DISTINCTCOUNT(sales[order_id]), sales[status] = "paid")
+
+Average Order Value = DIVIDE([Paid Revenue], [Paid Orders])
+
+Refunded Value = CALCULATE(SUM(sales[amount_usd]), sales[status] = "refunded")
+
+Refund Rate = DIVIDE(CALCULATE(DISTINCTCOUNT(sales[order_id]), sales[status] = "refunded"), CALCULATE(DISTINCTCOUNT(sales[order_id]), REMOVEFILTERS(sales[status])))
+
+Previous Month Revenue = CALCULATE([Paid Revenue], DATEADD('calendar'[day], -1, MONTH))
+
+Revenue Growth = DIVIDE([Paid Revenue] - [Previous Month Revenue], [Previous Month Revenue])
+
+Stock Units = SUM(current_stock[units])
+
+Out of Stock Sites and SKUs = COUNTROWS(FILTER(current_stock, current_stock[units] = 0)) + 0
+
+Low Stock Sites and SKUs = COUNTROWS(FILTER(current_stock, current_stock[units] > 0 && current_stock[units] < 6)) + 0
+
+Stock at List Price = SUMX(current_stock, current_stock[units] * RELATED(products[list_cents]) / 100)

@@ -1,0 +1,7 @@
+{
+  "name": "Store Operations",
+  "dataColors": ["#007C78","#25466C","#E69632","#865B91","#BB4359","#628694"],
+  "background": "#FFFFFF",
+  "foreground": "#162F43",
+  "tableAccent": "#007C78"
+}

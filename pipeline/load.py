@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import os
 import json
 from datetime import date
 from pathlib import Path
@@ -15,11 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 def connect(dbname="ecommerce"):
     config = dict(
         line.split("=", 1)
-        for line in (ROOT / ".env").read_text().splitlines()
+        for line in (
+            (ROOT / ".env").read_text().splitlines()
+            if (ROOT / ".env").exists() and "WAREHOUSE_PASSWORD" not in os.environ
+            else []
+        )
         if "=" in line and not line.startswith("#")
     )
+    config.update(os.environ)
     return psycopg.connect(
-        host="127.0.0.1",
+        host=config.get("WAREHOUSE_HOST", "127.0.0.1"),
         port=int(config.get("WAREHOUSE_PORT", 55432)),
         user="postgres",
         password=config["WAREHOUSE_PASSWORD"],

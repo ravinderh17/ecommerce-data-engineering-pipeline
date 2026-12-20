@@ -5,3 +5,5 @@ __pycache__/
 .ruff_cache/
 exports/
 airflow-home/
+.wheels/
+.drivers/
