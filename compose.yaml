@@ -1,0 +1,18 @@
+services:
+  warehouse:
+    image: postgres:16.13-alpine@sha256:4e6e670bb069649261c9c18031f0aded7bb249a5b6664ddec29c013a89310d50
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?Run make setup}
+    ports:
+      - "127.0.0.1:${WAREHOUSE_PORT:-55432}:5432"
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ecommerce"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  warehouse-data:

@@ -1,0 +1,9 @@
+{
+  "name": "Ecommerce warehouse",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "make setup",
+  "portsAttributes": {"55432": {"onAutoForward": "ignore"}}
+}

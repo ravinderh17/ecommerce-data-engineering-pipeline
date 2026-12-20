@@ -1,0 +1,7 @@
+.env*
+!.env.example
+.venv/
+__pycache__/
+.ruff_cache/
+exports/
+airflow-home/
