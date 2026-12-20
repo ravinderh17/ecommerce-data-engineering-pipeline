@@ -1,0 +1,5 @@
+snapshot,location,sku,units
+2026-01-01,East,A,20
+2026-01-02,East,A,17
+2026-01-02,East,B,0
+2026-01-02,East,C,-2

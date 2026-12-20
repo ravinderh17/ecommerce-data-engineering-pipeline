@@ -1,0 +1,9 @@
+{
+  "name": "Ecommerce warehouse",
+  "build": {"dockerfile": "Dockerfile"},
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {"dockerDashComposeVersion": "v2"}
+  },
+  "postCreateCommand": "make setup && make doctor",
+  "portsAttributes": {"55432": {"onAutoForward": "ignore"}}
+}

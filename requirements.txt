@@ -1,0 +1,4 @@
+psycopg[binary]==3.2.9
+psycopg-binary==3.2.9
+typing-extensions==4.14.0
+ruff==0.12.0

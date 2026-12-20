@@ -1,0 +1,7 @@
+[
+  {"seq":1,"line_id":"101-1","sold_on":"2026-01-01","sku":"A","quantity":2,"unit_cents":1250,"status":"paid"},
+  {"seq":2,"line_id":"102-1","sold_on":"2026-01-02","sku":"B","quantity":1,"unit_cents":800,"status":"paid"},
+  {"seq":3,"line_id":"102-1","sold_on":"2026-01-02","sku":"B","quantity":1,"unit_cents":800,"status":"refunded"},
+  {"seq":4,"line_id":"103-1","sold_on":"2026-01-02","sku":"A","quantity":1,"unit_cents":1250,"status":"paid"},
+  {"seq":5,"line_id":"104-1","sold_on":"2026-01-02","sku":"","quantity":2,"unit_cents":700,"status":"paid"}
+]

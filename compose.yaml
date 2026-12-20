@@ -1,0 +1,47 @@
+services:
+  warehouse:
+    image: postgres:16.13-alpine@sha256:4e6e670bb069649261c9c18031f0aded7bb249a5b6664ddec29c013a89310d50
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?Run make setup}
+    ports:
+      - "127.0.0.1:${WAREHOUSE_PORT:-55432}:5432"
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ecommerce"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  airflow:
+    profiles: [schedule]
+    image: apache/airflow:slim-2.11.0-python3.12@sha256:67f5a2b963a20fdbe2e659c67120fcd75425599a91e9f0bbe5dda93cf4ea7bab
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: 5432
+      WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?Run make setup}
+      HISTORY_DAYS: ${HISTORY_DAYS:-}
+      PYTHONPATH: /app:/drivers
+      EXPORT_DIR: /exports
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/state/meta.db
+    volumes:
+      - ./pipeline:/app/pipeline:ro
+      - ./scripts:/app/scripts:ro
+      - ./sql:/app/sql:ro
+      - ./data:/app/data:ro
+      - ./dags:/opt/airflow/dags:ro
+      - ./.drivers:/drivers:ro
+      - ./exports:/exports
+      - ./airflow-home:/opt/airflow/state
+    command: ["bash", "-ec", "airflow db migrate && exec airflow scheduler"]
+volumes:
+  warehouse-data:
